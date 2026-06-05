@@ -1,0 +1,164 @@
+---
+title: "Data Project"
+author: ""
+output:
+  pdf_document: default
+  html_document:
+    includes:
+      in_header: header.html
+    css: ./lab.css
+    highlight: pygments
+    theme: cerulean
+    toc: true
+    toc_float: true
+editor_options: 
+  chunk_output_type: console
+---
+
+
+file.exists("~/Downloads/data/skaters.csv")
+
+```{r global_options, include=FALSE}
+knitr::opts_chunk$set(eval = TRUE, message = FALSE, warning = FALSE)
+```
+
+```{r pressure, echo=FALSE}
+library(tidyverse)
+library(openintro)
+library(GGally)
+```
+
+# Assign the imported data to a variable (e.g., 'my_data')
+
+```{r load file}
+hockey_data <- read.csv("~/Downloads/data/skaters.csv", header = TRUE, sep = ",")
+```
+
+
+## Including Plots
+```{r all histogram}
+ggplot(hockey_data, aes(x = I_F_points)) +
+  geom_histogram()
+```
+
+filter to 5v5
+
+```{r 5v5}
+data('hockey_data', package='openintro')
+a5on5 <- hockey_data %>%
+  filter(situation == "5on5")
+```
+
+```{r 5on5 histogram}
+ggplot(a5on5, aes(x = I_F_points)) +
+  geom_histogram()
+```
+
+```{r 5v5 20 games played}
+data('a5on5', package='openintro')
+b5on5 <- a5on5 %>%
+  filter(games_played > 50)
+```
+
+```{r 5v5 20 games played histogram}
+ggplot(b5on5, aes(x = I_F_points)) +
+  geom_histogram()
+```
+
+```{r 5v5 20 games played histogram goals}
+ggplot(b5on5, aes(x = I_F_goals)) +
+  geom_histogram()
+```
+
+```{r 5v5 summary goal statistics}
+b5on5 %>%
+summarise(mean_G = mean(I_F_goals), median_G = median(I_F_goals), sd_G = sd(I_F_goals), iqr_G = IQR(I_F_goals), n_players = n())
+```
+
+
+```{r summary point statistics}
+b5on5 %>%
+summarise(mean_P = mean(I_F_points), median_P = median(I_F_points), sd_P = sd(I_F_points), iqr_P = IQR(I_F_points), n_players = n())
+```
+
+```{r goals and expected goals linnear regression}
+ggplot(b5on5, aes(x = I_F_goals, y = I_F_xGoals)) +
+  geom_jitter() +
+  geom_smooth(method = "lm")
+```
+
+```{r goals and shot attempts linnear regression}
+ggplot(b5on5, aes(x = I_F_goals, y = I_F_shotAttempts)) +
+  geom_jitter() +
+  geom_smooth(method = "lm")
+```
+
+```{r goals correlation statistics}
+model_goals <- lm(I_F_goals ~ I_F_shotAttempts + I_F_shotsOnGoal + I_F_xGoals + iceTimeRank + icetime, data = b5on5)
+summary(model_goals)
+```
+
+```{r points correlation statistics}
+model_points <- lm(I_F_points ~ I_F_shotAttempts + I_F_shotsOnGoal + I_F_xGoals + iceTimeRank + icetime, data = b5on5)
+summary(model_points)
+```
+
+```{r set up residual for goals}
+model <- lm(I_F_goals ~ I_F_shotAttempts + I_F_shotsOnGoal + I_F_xGoals + iceTimeRank + icetime, 
+            data = b5on5)
+            
+residualgoals <- resid(model)
+```
+
+```{r summary plots for residual goals}
+hist(residualgoals)
+qqnorm(residualgoals)
+qqline(residualgoals)
+```
+
+```{r fitted goals}
+fittedgoals <- fitted(model)
+resid_dg <- data.frame(
+  fittedgoals,
+  residualgoals
+)
+```
+
+```{r residual vs fitted values goals}
+ggplot(resid_dg, aes(x = fittedgoals, y = residualgoals)) +
+  geom_point() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  xlab("Fitted Values (Predicted Goals)") +
+  ylab("Residuals") +
+  ggtitle("Residuals vs Fitted Values for Goals Model")
+```
+
+```{r set up residual for points}
+modelp <- lm(I_F_points ~ I_F_shotAttempts + I_F_shotsOnGoal + I_F_xGoals + iceTimeRank + icetime,     data = b5on5)
+
+residualpoints <- resid(modelp)
+```
+
+```{r summary plots for residual points}
+hist(residualpoints)
+qqnorm(residualpoints)
+qqline(residualpoints)
+```
+
+```{r fitted points}
+fittedpoints <- fitted(modelp)
+resid_df <- data.frame(
+  fittedpoints,
+  residualpoints
+)
+```
+
+```{r residual vs fitted values points}
+ggplot(resid_df, aes(x = fittedpoints, y = residualpoints)) +
+  geom_point() +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  xlab("Fitted Values (Predicted Points)") +
+  ylab("Residuals") +
+  ggtitle("Residuals vs Fitted Values for Points Model")
+```
+Note that the `echo = FALSE` parameter was added to the code chunk to prevent printing of the R code that generated the plot.
